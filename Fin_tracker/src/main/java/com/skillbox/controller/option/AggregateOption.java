@@ -1,18 +1,38 @@
 package com.skillbox.controller.option;
 
-
 public enum AggregateOption implements MenuOption {
-    // TODO: исправьте реализацию перечисления для выбора полей группировки по образцу класса SearchOption
+    SUM("подсчёт суммы"),
+    AVERAGE("подсчёт среднего значения"),
+    COUNT("подсчёт количества");
 
-    ;
+    private final String description;
 
+    AggregateOption(String description) { this.description = description; }
+
+    public String getDescription() { return description; }
+
+    // MenuOption methods
     @Override
     public int getOption() {
-        return 0;
+        return this.ordinal();
     }
 
     @Override
     public String getName() {
-        return null;
+        return this.description;
+    }
+
+    public static AggregateOption fromInt(int i) {
+        return switch (i) {
+            case 0 -> SUM;
+            case 1 -> AVERAGE;
+            case 2 -> COUNT;
+            default -> SUM;
+        };
+    }
+
+    @Override
+    public String toString() {
+        return description;
     }
 }

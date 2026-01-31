@@ -1,16 +1,12 @@
 package com.skillbox.data.repository;
 
-import com.skillbox.data.model.Analytic;
+import com.skillbox.controller.dto.AnalyticResultDto;
 
-/**
- * Интерфейс для сохранения аналитики
- */
+import java.nio.file.Path;
+
+
 public interface AnalyticRepository {
 
-    /**
-     * Сохраняет аналитику, добавляя ее к уже существующим записям.
-     *
-     * @param analytic данные аналитики.
-     */
-    void save(Analytic analytic);
+
+    void save(AnalyticResultDto dto, Path outputFile);
 }

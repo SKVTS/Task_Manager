@@ -1,23 +1,77 @@
 plugins {
     id 'java'
-    id 'io.freefair.lombok' version '8.0.1' // Подключение плагина Lombok
+    id 'application'
 }
 
 group = 'com.skillbox'
-version = '1.0-SNAPSHOT' // TODO: при необходимости измените версию проекта
+version = '1.0-SNAPSHOT'
 
-java { // TODO: замените версию Java той, что установлена у вас на компьютере
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
 }
 
 repositories {
     mavenCentral()
 }
 
-dependencies { // TODO: добавьте нужные зависимости
+dependencies {
+    // Jackson для JSON (ObjectMapper, jsr310 для LocalDate/LocalDateTime)
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.15.2'
+
+    // SLF4J simple (опционально, для логирования). Можете заменить или удалить.
+    implementation 'org.slf4j:slf4j-simple:2.0.7'
+
+    // JUnit 5 для модульных тестов
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.9.3'
 }
 
-tasks.withType(JavaCompile) {
+application {
+    // Задайте главный класс вашего приложения (проверьте пакет/имя класса)
+    mainClass = 'com.skillbox.Application'
+    // При необходимости укажите args в run конфигурации в IDE
+}
+
+tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    // Включаем дополнительные опции компилятора (по желанию)
+    options.compilerArgs += ['--enable-preview']
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    // Если вы используете preview features для запуска тестов:
+    jvmArgs += ['--enable-preview']
+}
+
+jar {
+    manifest {
+        attributes(
+                'Main-Class': application.mainClass
+        )
+    }
+    from {
+        // Включаем зависимости в fat-jar при необходимости (простая сборка)
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.register('runApp', JavaExec) {
+    group = 'application'
+    description = 'Запустить приложение с аргументами (accounts transactions output)'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass.set(application.mainClass)
+    // Пример аргументов; замените или задайте в конфигурации запуска IDE
+    args = ['accounts.txt', 'transactions.txt', 'result.json']
+    jvmArgs = ['--enable-preview']
+}
+
+gradle.taskGraph.whenReady { graph ->
+    // Пример: вывести основную информацию перед сборкой
+    if (graph.hasTask(':build')) {
+        println "Building project with Java ${java.toolchain.languageVersion.get().asInt()}"
+    }
 }

@@ -1,28 +1,25 @@
 package com.skillbox.data.model;
 
-/**
- * Интерфейс для получения информации о счете.
- */
-public interface AccountInfo {
 
-    /**
-     * Метод для получения уникального идентификатора счета.
-     *
-     * @return Уникальный идентификатор счета.
-     */
-    int getAccountId();
+public class AccountInfo {
+    private long accountId;
+    private long userId;
+    private AccountType type;
 
-    /**
-     * Метод для получения идентификатора пользователя, которому принадлежит счет.
-     *
-     * @return Идентификатор пользователя.
-     */
-    int getUserId();
+    public AccountInfo() {}
 
-    /**
-     * Метод для получения типа счета.
-     *
-     * @return Имя счета.
-     */
-    AccountType getAccountType();
+    public AccountInfo(long accountId, long userId, AccountType type) {
+        this.accountId = accountId;
+        this.userId = userId;
+        this.type = type;
+    }
+
+    public long getAccountId() { return accountId; }
+    public void setAccountId(long accountId) { this.accountId = accountId; }
+
+    public long getUserId() { return userId; }
+    public void setUserId(long userId) { this.userId = userId; }
+
+    public AccountType getType() { return type; }
+    public void setType(AccountType type) { this.type = type; }
 }

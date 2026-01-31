@@ -1,78 +1,109 @@
 package com.skillbox.controller.dto;
 
-import com.skillbox.data.model.Recurring;
+import com.skillbox.data.model.Account;
 import com.skillbox.data.model.Transaction;
+import com.skillbox.data.model.TransactionType;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
-/**
- * Класс для хранения фильтра по транзакциям.
- */
 public class TransactionFilterDto {
 
-    LocalDate startDate;
-    LocalDate endDate;
+    private String category;
+    private LocalDate startDate;
+    private LocalDate endDate;
+    private BigDecimal minAmount;
+    private BigDecimal maxAmount;
+    private String commentSubstring;
 
-    /**
-     * Создает предикат для фильтрации транзакций по диапазону дат. Также вернет те Recurring транзакции, которые будут
-     * или были выполнены в указанный диапазон дат
-     *
-     * @return Предикат для фильтрации транзакций по диапазону дат.
-     */
-    private Predicate<Transaction> datePredicate() {
-        return transaction -> {
-            LocalDateTime date = null; // TODO: здесь необходимо получить дату транзакции
-            LocalDateTime start = startDate == null ? null : startDate.atStartOfDay();
-            LocalDateTime end = endDate == null ? null : endDate.atStartOfDay();
-            return (start == null || !date.isBefore(start)) &&
-                    (end == null || !date.isAfter(end))
-                    || (transaction instanceof Recurring && ((Recurring) transaction).isExecutedBetween(start, end));
+    public TransactionFilterDto() {}
+
+    public String getCategory() { return category; }
+    public void setCategory(String category) { this.category = (category == null || category.isBlank()) ? null : category; }
+
+    public LocalDate getStartDate() { return startDate; }
+    public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
+
+    public LocalDate getEndDate() { return endDate; }
+    public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
+
+    public BigDecimal getMinAmount() { return minAmount; }
+    public void setMinAmount(BigDecimal minAmount) { this.minAmount = minAmount; }
+
+    public BigDecimal getMaxAmount() { return maxAmount; }
+    public void setMaxAmount(BigDecimal maxAmount) { this.maxAmount = maxAmount; }
+
+    public String getCommentSubstring() { return commentSubstring; }
+    public void setCommentSubstring(String commentSubstring) {
+        this.commentSubstring = (commentSubstring == null || commentSubstring.isBlank()) ? null : commentSubstring.toLowerCase(Locale.ROOT);
+    }
+
+
+    public Predicate<Transaction> toPredicate(Function<Long, Optional<Account>> accountLookup) {
+        return tx -> {
+            try {
+                if (category != null && !category.equals(tx.getCategory())) return false;
+
+                if (startDate != null) {
+                    if (tx.getDateTime() == null || tx.getDateTime().toLocalDate().isBefore(startDate)) return false;
+                }
+                if (endDate != null) {
+                    if (tx.getDateTime() == null || tx.getDateTime().toLocalDate().isAfter(endDate)) return false;
+                }
+
+                BigDecimal value;
+                TransactionType tt = tx.getType();
+                if (tt == null) tt = TransactionType.REGULAR;
+
+                switch (tt) {
+                    case TAXABLE -> {
+                        BigDecimal rate = tx.getTaxRate() == null ? BigDecimal.ZERO : tx.getTaxRate();
+                        value = tx.getAmount().subtract(tx.getAmount().multiply(rate)).setScale(2, RoundingMode.HALF_UP);
+                    }
+                    case FOREIGN_CURRENCY -> {
+                        BigDecimal fx = tx.getFxRate() == null ? BigDecimal.ONE : tx.getFxRate();
+                        value = tx.getAmount().multiply(fx).setScale(2, RoundingMode.HALF_UP);
+                    }
+                    default -> value = tx.getAmount();
+                }
+                if (minAmount != null && value.compareTo(minAmount) < 0) return false;
+                if (maxAmount != null && value.compareTo(maxAmount) > 0) return false;
+
+                if (commentSubstring != null) {
+                    if (tt != TransactionType.COMMENTABLE) return false;
+                    List<String> comments = tx.getComments();
+                    if (comments == null || comments.isEmpty()) return false;
+                    boolean found = comments.stream()
+                            .filter(s -> s != null)
+                            .map(s -> s.toLowerCase(Locale.ROOT))
+                            .anyMatch(s -> s.contains(commentSubstring));
+                    if (!found) return false;
+                }
+
+                return true;
+            } catch (Exception e) {
+
+                return false;
+            }
         };
     }
 
-    /**
-     * Создает предикат для фильтрации транзакций по комментарию или его части. Фильтруются только транзакции,
-     * имплементирующие интерфейс Commentable. Если токен пустой или null, то возвращается предикат, который всегда
-     * вернет true
-     *
-     * @return Предикат для фильтрации транзакций по комментарию.
-     */
-    private Predicate<Transaction> commentPredicate() {
-        // TODO: реализуйте метод, возвращающий предикат для фильтрации транзакций по комментарию
-        return null;
-    }
-
-    /**
-     * Создает предикат для фильтрации транзакций по диапазону суммы.
-     *
-     * @return Предикат для фильтрации транзакций по диапазону суммы.
-     */
-    private Predicate<Transaction> amountPredicate() {
-        // TODO: реализуйте метод, возвращающий предикат для фильтрации транзакций по диапазону суммы
-        return null;
-    }
-
-    /**
-     * Создает предикат для фильтрации транзакций по категории.
-     *
-     * @return Предикат для фильтрации транзакций по категории.
-     */
-    private Predicate<Transaction> categoryPredicate() {
-        // TODO: реализуйте метод, возвращающий предикат для фильтрации транзакций по категории
-        return null;
-    }
-
-    /**
-     * Собирает предикат для фильтрации транзакции.
-     *
-     * @return Предикат для фильтрации транзакции.
-     */
-    public Predicate<Transaction> buildPredicate() {
-        return categoryPredicate()
-                .and(amountPredicate())
-                .and(commentPredicate())
-                .and(datePredicate())
-                .and(amountPredicate());
+    public String describe() {
+        StringBuilder sb = new StringBuilder();
+        if (category != null) sb.append("категория — ").append(category).append(", ");
+        if (startDate != null) sb.append("начальная дата — ").append(startDate).append(", ");
+        if (endDate != null) sb.append("конечная дата — ").append(endDate).append(", ");
+        if (minAmount != null) sb.append("минимальная сумма — ").append(minAmount).append(", ");
+        if (maxAmount != null) sb.append("максимальная сумма — ").append(maxAmount).append(", ");
+        if (commentSubstring != null) sb.append("комментарий содержит — ").append(commentSubstring).append(", ");
+        String res = sb.toString().trim();
+        if (res.endsWith(",")) res = res.substring(0, res.length() - 1).trim();
+        return res;
     }
 }

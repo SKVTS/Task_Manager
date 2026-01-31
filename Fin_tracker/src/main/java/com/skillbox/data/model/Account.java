@@ -1,10 +1,25 @@
 package com.skillbox.data.model;
 
-/**
- * Класс представляющий собой счет в банке
- */
-// TODO: Исправьте этот класс, он не должен быть абстрактным
-public abstract class Account implements AccountInfo, BalanceOperations, AccountStatement {
 
+public class Account {
+    private long id;
+    private AccountType type;
+    private long userId;
 
+    public Account() {}
+
+    public Account(long id, int typeCode, long userId) {
+        this.id = id;
+        this.type = AccountType.fromCode(typeCode);
+        this.userId = userId;
+    }
+
+    public long getId() { return id; }
+    public void setId(long id) { this.id = id; }
+
+    public AccountType getType() { return type; }
+    public void setType(AccountType type) { this.type = type; }
+
+    public long getUserId() { return userId; }
+    public void setUserId(long userId) { this.userId = userId; }
 }
